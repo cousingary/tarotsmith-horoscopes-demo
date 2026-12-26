@@ -12,6 +12,15 @@ A fully automated weekly pipeline that transforms structured planetary data into
 
 This repository is a public mirror of a private production system. It documents architecture, data modelling, orchestration design, and publication workflow. Proprietary prompt frameworks and internal QA logic are not included.
 
+The data layer runs from a fresh clone with no packages and no API key:
+
+```bash
+python -m src.pipeline 2026-03-02        # prints the 24 structured briefs as JSON
+python -m unittest discover -s tests     # tests, also run in CI
+```
+
+The writer and editor calls are private, so `run_week()` stops with a clear error after building the briefs.
+
 The goal is not content generation at scale. It is consistent, high-fidelity symbolic synthesis with strict voice control — output that reads as written, not generated.
 
 ---
@@ -30,7 +39,7 @@ Uranus_transit, Neptune_transit, Pluto_transit,
 Node_transit, Lilith_transit, Chiron_transit
 ```
 
-From this, `generate.py` derives:
+From this, `src/transit_engine.py` and `src/pipeline.py` derive:
 
 - Sign relationships (trine, square, opposition, conjunction, etc.)
 - Solar dignity (domicile, exaltation, detriment, fall, peregrine)
@@ -50,7 +59,7 @@ CSV → parse positions → derive aspects → build 24 sign briefs
 
 The writer and editor are distinct roles with separate system prompts. The editor does not rewrite — it returns structured JSON flagging specific failures. The pipeline acts on those flags with a single revision pass per batch.
 
-Currently runs on ChatGPT (GPT-4.1). The pipeline is model-agnostic: any provider can be substituted via environment variable.
+Currently runs on OpenAI models: `gpt-6-luna` as writer and `gpt-6.1-terra` as editor. Models are set by environment variable.
 
 ### Publication Pipeline
 
@@ -82,10 +91,13 @@ Both steps run automatically on Sunday afternoon Bangkok time via GitHub Actions
 /examples
   sample_output.md       # real generated output, week of 2 March–8 March 2026
 
-/.github/workflows
+/tests
+  test_pipeline.py       # parsing, aspects, phases, 24-brief build
+
+/examples/workflows      # trimmed examples of the production workflows; their scripts are private
   generate_horoscopes.yml   # Monday 11:11 AM Bangkok: runs pipeline, commits JSON
   publish_horoscopes.yml    # Sunday 15:33 Bangkok: posts to WordPress
-  weekly_update.yml         # Sunday 15:40 Bangkok: updates index page
+  weekly_update.yml         # Sunday 16:10 Bangkok: updates index page
 ```
 
 ---
@@ -106,7 +118,7 @@ Each role in the pipeline operates under explicit constraints enforced at the pr
 
 **Voice drift across signs.** When three or more planets occupy one sign, the failure mode is writing twelve variants of that sign's experience. The prompt architecture explicitly addresses this by requiring the writer to name the previous sign's story before writing the current one, and confirm the stories are structurally different.
 
-**Late-batch quality collapse.** Writing 12 signs sequentially degrades. The pipeline batches in groups of 4 (or 6) with a fresh editor pass after each batch.
+**Late-batch quality collapse.** Writing 12 signs sequentially degrades. The pipeline writes in small batches, with an editor pass as they complete.
 
 **Generic mandate problem.** Horoscopes routinely end in language that could close any week for any sign. The editor flags this explicitly. The mandate is required to name an act and a domain — "finalise the contract" not "trust the process."
 
@@ -116,15 +128,15 @@ Each role in the pipeline operates under explicit constraints enforced at the pr
 
 ## Automation
 
-Three GitHub Actions workflows handle the full cycle:
+Three GitHub Actions workflows handle the full cycle in the private repository:
 
 | Workflow | Trigger | Function |
 |---|---|---|
 | `generate_horoscopes.yml` | Monday 04:00 UTC | Runs pipeline, commits JSON output |
 | `publish_horoscopes.yml` | Sunday 08:33 UTC | Posts 24 horoscope pages to WordPress |
-| `weekly_update.yml` | Sunday 08:40 UTC | Updates index page date and chart image |
+| `weekly_update.yml` | Sunday 09:10 UTC | Updates index page date and chart image |
 
-The 7-minute gap between the two Sunday workflows ensures sign pages are live before the index links to them. All credentials are GitHub Secrets. Model and temperature are GitHub Variables with defaults, overridable without code changes.
+The 37-minute gap between the two Sunday workflows ensures sign pages are live before the index links to them. All credentials are GitHub Secrets. Model and temperature are GitHub Variables with defaults, overridable without code changes.
 
 ---
 
@@ -139,11 +151,11 @@ Real output from the week of 2 March–8 March 2026 against the actual sky. Thre
 ## Tech Stack
 
 - **Python 3.12**
-- **OpenAI API** (currently GPT-4.1 for writer, GPT-4.1 for editor — configurable via GitHub secrets)
+- **OpenAI API** (currently `gpt-6-luna` for the writer and `gpt-6.1-terra` for the editor, configurable via GitHub variables)
 - **WordPress REST API** (Application Password auth)
 - **GitHub Actions** (scheduling, secrets management, output archiving)
 
-The pipeline is model-agnostic. `OPENAI_MODEL` and `EDITOR_MODEL` are environment variables. Any OpenAI-compatible endpoint can be substituted.
+The pipeline is model-agnostic. `WRITER_MODEL` and `EDITOR_MODEL` are environment variables. Any OpenAI-compatible endpoint can be substituted.
 
 ---
 

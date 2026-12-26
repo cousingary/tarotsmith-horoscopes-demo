@@ -17,7 +17,9 @@ in this mirror). Model selection, temperature, and max_tokens are
 controlled by environment variables.
 
 Usage:
-    from pipeline import run_week
+    python -m src.pipeline 2026-03-02      # print the 24 briefs, offline
+
+    from src.pipeline import run_week
     result = run_week("2026-03-02")
     # result = {week_start, week_end, sun: {sign: text}, rising: {sign: text}, editor_reports: {...}}
 """
@@ -192,3 +194,14 @@ def run_week(target_week_start: str, csv_path: str = "data/weekly_snapshot_examp
         "Writer and editor modules are not included in this public mirror. "
         "See README for architecture documentation."
     )
+
+
+if __name__ == "__main__":
+    import json
+    import sys
+
+    target = sys.argv[1] if len(sys.argv) > 1 else "2026-03-02"
+    found = next((w for w in load_weeks("data/weekly_snapshot_example.csv") if w["week_start"] == target), None)
+    if found is None:
+        sys.exit(f"Week {target} is not in the example CSV")
+    print(json.dumps(build_all_briefs(found), indent=2))

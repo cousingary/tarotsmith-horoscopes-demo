@@ -41,8 +41,8 @@ jobs:
       - name: Run pipeline
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-4.1' }}
-          EDITOR_MODEL: ${{ vars.EDITOR_MODEL || 'gpt-4.1' }}
+          WRITER_MODEL: ${{ vars.WRITER_MODEL || 'gpt-6-luna' }}
+          EDITOR_MODEL: ${{ vars.EDITOR_MODEL || 'gpt-6.1-terra' }}
         run: python run_pipeline.py ${{ github.event.inputs.week && format('--week {0}', github.event.inputs.week) || '' }} ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
       - name: Commit output
         if: ${{ github.event.inputs.dry_run != 'true' }}
